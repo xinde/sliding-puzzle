@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数字拼图 - 益智游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 3rem;
+            margin-bottom: 15px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .info-bar {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: rgba(255,255,255,0.95);
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .info-box span {
+            color: #f5576c;
+            font-weight: bold;
+            font-size: 1.8rem;
+        }
+
+        .game-container {
+            background: rgba(255,255,255,0.9);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .puzzle-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 360px;
+            height: 360px;
+        }
+
+        .tile {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .tile:hover {
+            transform: scale(1.05);
+        }
+
+        .tile.empty {
+            background: transparent;
+            box-shadow: none;
+            cursor: default;
+        }
+
+        .tile.correct {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 35px;
+            font-size: 1.4rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            box-shadow: 0 5px 20px rgba(238,90,36,0.4);
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255,140,0,0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+        }
+
+        /* 特效 */
+        .move-effect {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            animation: movePop 0.4s ease-out;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        @keyframes movePop {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        .encourage {
+            position: fixed;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 3px 3px 0 #f5576c;
+            animation: encouragePop 0.8s ease-out forwards;
+            z-index: 101;
+            pointer-events: none;
+        }
+
+        @keyframes encouragePop {
+            0% { transform: translateX(-50%) scale(0); opacity: 0; }
+            20% { transform: translateX(-50%) scale(1.3); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(-15px) scale(0.8); opacity: 0; }
+        }
+
+        .win-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.85);
+            z-index: 200;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .win-effect h2 {
+            font-size: 4rem;
+            color: #ffd700;
+            margin-bottom: 20px;
+            animation: bounce 0.5s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .win-effect p {
+            font-size: 2rem;
+            color: white;
+        }
+
+        .close-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.4rem;
+            background: #f5576c;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔢 数字拼图</h1>
+    
+    <div class="info-bar">
+        <div class="info-box">步数: <span id="moves">0</span></div>
+        <div class="info-box">用时: <span id="time">0</span>秒</div>
+    </div>
+
+    <div class="game-container">
+        <div class="puzzle-board" id="board"></div>
+    </div>
+
+    <div class="buttons">
+        <button class="btn btn-start" onclick="startGame()">开始游戏</button>
+        <button class="btn btn-hint" onclick="showHint()">提示</button>
+    </div>
+
+    <script>
+        const board = document.getElementById('board');
+        const movesDisplay = document.getElementById('moves');
+        const timeDisplay = document.getElementById('time');
+        
+        let tiles = [];
+        let emptyIndex = 15;
+        let moves = 0;
+        let time = 0;
+        let timer = null;
+        let gameStarted = false;
+        let isSolved = false;
+
+        const encourages = [
+            "很好！👍",
+            "太棒了！🌟",
+            "加油！💪",
+            "真棒！✨",
+            "继续！🎯"
+        ];
+
+        // 正确顺序: 1-15 正确排列，空格在最后
+        const solvedState = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
+
+        function initBoard() {
+            board.innerHTML = '';
+            tiles = [...solvedState];
+            
+            tiles.forEach((num, index) => {
+                const tile = document.createElement('div');
+                tile.className = 'tile' + (num === 0 ? ' empty' : '');
+                tile.textContent = num === 0 ? '' : num;
+                tile.dataset.index = index;
+                
+                if (num !== 0) {
+                    tile.addEventListener('click', () => clickTile(index));
+                }
+                
+                board.appendChild(tile);
+            });
+        }
+
+        function shuffle() {
+            // 确保有解的随机打乱
+            do {
+                for (let i = tiles.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+                }
+            } while (!isSolvable() || isSolvedNow());
+            
+            emptyIndex = tiles.indexOf(0);
+            renderBoard();
+        }
+
+        function isSolvable() {
+            let inversions = 0;
+            const flatTiles = tiles.filter(t => t !== 0);
+            
+            for (let i = 0; i < flatTiles.length; i++) {
+                for (let j = i + 1; j < flatTiles.length; j++) {
+                    if (flatTiles[i] > flatTiles[j]) inversions++;
+                }
+            }
+            
+            // 对于4x4，奇数 inversions 可解
+            return inversions % 2 === 1;
+        }
+
+        function isSolvedNow() {
+            return JSON.stringify(tiles) === JSON.stringify(solvedState);
+        }
+
+        function clickTile(index) {
+            if (!gameStarted || isSolved) return;
+            
+            const adjacent = getAdjacent(index);
+            if (adjacent.includes(emptyIndex)) {
+                // 交换
+                [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+                emptyIndex = index;
+                
+                moves++;
+                movesDisplay.textContent = moves;
+                
+                showMoveEffect();
+                
+                if (Math.random() < 0.3) showEncourage();
+                
+                renderBoard();
+                
+                if (isSolvedNow()) {
+                    isSolved = true;
+                    gameStarted = false;
+                    clearInterval(timer);
+                    
+                    // 标记正确位置
+                    document.querySelectorAll('.tile').forEach((t, i) => {
+                        if (tiles[i] === solvedState[i]) {
+                            t.classList.add('correct');
+                        }
+                    });
+                    
+                    setTimeout(showWin, 500);
+                }
+            }
+        }
+
+        function getAdjacent(index) {
+            const row = Math.floor(index / 4);
+            const col = index % 4;
+            const adjacent = [];
+            
+            if (row > 0) adjacent.push(index - 4); // 上
+            if (row < 3) adjacent.push(index + 4); // 下
+            if (col > 0) adjacent.push(index - 1); // 左
+            if (col < 3) adjacent.push(index + 1); // 右
+            
+            return adjacent;
+        }
+
+        function renderBoard() {
+            board.innerHTML = '';
+            tiles.forEach((num, index) => {
+                const tile = document.createElement('div');
+                tile.className = 'tile' + (num === 0 ? ' empty' : '');
+                tile.textContent = num === 0 ? '' : num;
+                
+                if (num !== 0) {
+                    tile.addEventListener('click', () => clickTile(index));
+                }
+                
+                board.appendChild(tile);
+            });
+        }
+
+        function showMoveEffect() {
+            const effect = document.createElement('div');
+            effect.className = 'move-effect';
+            effect.textContent = '↔️';
+            document.body.appendChild(effect);
+            setTimeout(() => effect.remove(), 400);
+        }
+
+        function showEncourage() {
+            const encourage = document.createElement('div');
+            encourage.className = 'encourage';
+            encourage.textContent = encourages[Math.floor(Math.random() * encourages.length)];
+            document.body.appendChild(encourage);
+            setTimeout(() => encourage.remove(), 800);
+        }
+
+        function showHint() {
+            // 高亮下一个正确位置
+            for (let i = 0; i < tiles.length; i++) {
+                if (tiles[i] !== solvedState[i] && tiles[i] !== 0) {
+                    const tile = board.children[i];
+                    tile.style.transform = 'scale(1.1)';
+                    tile.style.boxShadow = '0 0 20px #ffd700';
+                    setTimeout(() => {
+                        tile.style.transform = '';
+                        tile.style.boxShadow = '';
+                    }, 1000);
+                    break;
+                }
+            }
+        }
+
+        function showWin() {
+            clearInterval(timer);
+            
+            const winDiv = document.createElement('div');
+            winDiv.className = 'win-effect';
+            winDiv.innerHTML = `
+                <h2>🎉 恭喜完成！</h2>
+                <p>步数: ${moves} | 用时: ${time}秒</p>
+                <p style="margin-top: 10px; color: #ffd700;">${getWinMessage()}</p>
+                <button class="close-btn" onclick="this.parentElement.remove()">再来一局</button>
+            `;
+            document.body.appendChild(winDiv);
+        }
+
+        function getWinMessage() {
+            if (moves <= 80 && time <= 60) return "高手！太厉害了！🌟";
+            if (moves <= 120) return "很棒！继续加油！💪";
+            return "不错！多练习会更好！👍";
+        }
+
+        function startGame() {
+            moves = 0;
+            time = 0;
+            isSolved = false;
+            gameStarted = true;
+            
+            movesDisplay.textContent = moves;
+            timeDisplay.textContent = moves;
+            timeDisplay.textContent = time;
+            
+            shuffle();
+            
+            if (timer) clearInterval(timer);
+            timer = setInterval(() => {
+                time++;
+                timeDisplay.textContent = time;
+            }, 1000);
+        }
+
+        initBoard();
+    </script>
+</body>
+</html>
